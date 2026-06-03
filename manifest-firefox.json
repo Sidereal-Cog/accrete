@@ -1,0 +1,40 @@
+{
+  "manifest_version": 2,
+  "name": "Accrete",
+  "version": "0.0.1",
+  "description": "Automatically sorts tabs into matching tab groups across windows.",
+  "permissions": ["tabs", "tabGroups", "storage"],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "sidebar_action": {
+    "default_panel": "sidepanel.html",
+    "default_title": "Accrete",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
+    }
+  },
+  "browser_action": {
+    "default_title": "Accrete",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon-16.png",
+    "32": "assets/icon-32.png",
+    "48": "assets/icon-48.png",
+    "128": "assets/icon-128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "accrete@sidereal.cog"
+    }
+  }
+}

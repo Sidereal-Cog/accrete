@@ -1,0 +1,302 @@
+/* Options page — light background by default */
+body {
+  margin: 0;
+  font-family: var(--sc-font);
+  font-size: var(--sc-text-base);
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.options {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--sc-space-2xl) var(--sc-space-lg);
+}
+
+.options-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  color: var(--color-text-secondary);
+  font-family: var(--sc-font);
+}
+
+/* Header */
+.options-header {
+  margin-bottom: var(--sc-space-2xl);
+}
+
+.options-title {
+  font-size: var(--sc-text-2xl);
+  font-weight: 600;
+  color: var(--sc-navy);
+  margin: 0 0 var(--sc-space-xs);
+  letter-spacing: -0.03em;
+}
+
+@media (prefers-color-scheme: dark) {
+  .options-title { color: var(--sc-blue); }
+}
+
+.options-subtitle {
+  margin: 0;
+  font-size: var(--sc-text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Sections */
+.options-section {
+  border: 1px solid var(--color-border);
+  border-radius: var(--sc-radius-lg);
+  padding: var(--sc-space-lg);
+  margin-bottom: var(--sc-space-lg);
+  background: var(--color-surface);
+}
+
+.options-section--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.section-title {
+  font-size: var(--sc-text-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 var(--sc-space-md);
+}
+
+.section-title--danger {
+  color: var(--color-danger);
+}
+
+.section-description {
+  font-size: var(--sc-text-sm);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--sc-space-md);
+}
+
+/* Setting rows */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sc-space-md);
+  padding: var(--sc-space-sm) 0;
+  cursor: pointer;
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.setting-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.setting-label {
+  font-size: var(--sc-text-sm);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.setting-description {
+  font-size: var(--sc-text-xs);
+  color: var(--color-text-secondary);
+}
+
+/* Toggle switch */
+.toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.toggle--on {
+  background: var(--sc-blue);
+}
+
+.toggle--off {
+  background: var(--color-border);
+}
+
+.toggle-knob {
+  position: absolute;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  transition: left 0.2s;
+}
+
+.toggle--on .toggle-knob {
+  left: 21px;
+}
+
+.toggle--off .toggle-knob {
+  left: 3px;
+}
+
+/* Rules table */
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: var(--sc-space-md);
+  font-size: var(--sc-text-sm);
+}
+
+.rules-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  font-size: var(--sc-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: var(--sc-space-xs) var(--sc-space-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rules-table td {
+  padding: var(--sc-space-sm);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.rules-table tr:last-child td {
+  border-bottom: none;
+}
+
+.rule-domain {
+  font-family: var(--sc-font-mono);
+  font-size: var(--sc-text-xs);
+  color: var(--color-text);
+}
+
+.rule-group {
+  color: var(--color-text);
+}
+
+/* Add rule row */
+.rule-add {
+  display: flex;
+  gap: var(--sc-space-sm);
+  flex-wrap: wrap;
+}
+
+.input {
+  flex: 1;
+  min-width: 120px;
+  padding: var(--sc-space-sm) var(--sc-space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--sc-radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--sc-font);
+  font-size: var(--sc-text-sm);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input:focus {
+  border-color: var(--sc-blue);
+  box-shadow: 0 0 0 3px var(--color-accent-bg);
+}
+
+/* Buttons */
+.btn-primary {
+  padding: var(--sc-space-sm) var(--sc-space-md);
+  background: var(--sc-blue);
+  color: white;
+  border: none;
+  border-radius: var(--sc-radius-sm);
+  font-family: var(--sc-font);
+  font-size: var(--sc-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+
+.btn-primary:hover {
+  opacity: 0.85;
+}
+
+.btn-remove {
+  background: none;
+  border: none;
+  color: var(--color-text-secondary);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--sc-radius-sm);
+  line-height: 1;
+  transition: color 0.15s, background 0.15s;
+}
+
+.btn-remove:hover {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+/* Danger zone */
+.danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sc-space-md);
+}
+
+.btn-danger {
+  padding: var(--sc-space-sm) var(--sc-space-md);
+  background: none;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--sc-radius-sm);
+  font-family: var(--sc-font);
+  font-size: var(--sc-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-danger:hover {
+  background: var(--color-danger-bg);
+}
+
+/* Save toast */
+.save-toast {
+  position: fixed;
+  bottom: var(--sc-space-lg);
+  right: var(--sc-space-lg);
+  background: var(--sc-navy);
+  color: white;
+  font-size: var(--sc-text-sm);
+  font-family: var(--sc-font);
+  padding: var(--sc-space-sm) var(--sc-space-md);
+  border-radius: var(--sc-radius-md);
+  box-shadow: var(--shadow-md);
+  animation: toast-in 0.2s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  .save-toast { background: var(--sc-blue); }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

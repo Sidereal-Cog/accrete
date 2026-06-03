@@ -1,73 +1,80 @@
-# React + TypeScript + Vite
+# Accrete
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A cross-browser extension that automatically sorts tabs into matching tab groups across windows. When a new tab opens, Accrete detects its domain and moves it to whichever window already has a group for that site.
 
-Currently, two official plugins are available:
+**Version:** 0.0.1  
+**Targets:** Chrome / Brave (Manifest V3) · Firefox (Manifest V2)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Getting Started
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Output is written to `dist/chrome/` and `dist/firefox/`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Loading in Chrome
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. Open `chrome://extensions`
+2. Enable **Developer mode**
+3. Click **Load unpacked** → select `dist/chrome/`
+
+### Loading in Firefox
+
+1. Open `about:debugging`
+2. Click **This Firefox** → **Load Temporary Add-on**
+3. Select `dist/firefox/manifest.json`
+
+---
+
+## Development
+
+```bash
+npm run dev             # Watch mode — Chrome
+npm run dev:firefox     # Watch mode — Firefox
 ```
+
+Vite rebuilds on save. Reload the extension in the browser to pick up changes.
+
+---
+
+## Build Commands
+
+| Command | Output |
+|---|---|
+| `npm run build` | TypeScript check + both targets |
+| `npm run build:chrome` | `dist/chrome/` only |
+| `npm run build:firefox` | `dist/firefox/` only |
+
+---
+
+## Project Structure
+
+```
+src/
+  background/
+    service-worker.ts   # Tab event listeners; Chrome sidePanel setup
+  sidepanel/
+    SidePanel.tsx       # Side panel UI (group list, enable toggle)
+  options/
+    Options.tsx         # Settings page (rules, general prefs)
+  shared/
+    types.ts            # TabGroupRule, ExtensionSettings
+    storage.ts          # browser.storage.sync wrappers
+    styles/
+      tokens.css        # Sidereal Cog design tokens
+
+manifest-chrome.json    # Chrome/Brave MV3
+manifest-firefox.json   # Firefox MV2
+```
+
+---
+
+## Tech Stack
+
+- **React 19** + **TypeScript 6** + **Vite 8**
+- **webextension-polyfill** — unified `browser.*` API across Chrome and Firefox
+- Sidereal Cog brand design system

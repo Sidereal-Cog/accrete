@@ -1,0 +1,74 @@
+/* Sidereal Cog Design Tokens */
+:root {
+  /* Brand colors */
+  --sc-navy: #1a1f3a;
+  --sc-blue: #4a9eff;
+  --sc-silver: #c0c8d8;
+  --sc-teal: #2dd4bf;
+  --sc-teal-dark: #0d9488;
+  --sc-indigo: #818cf8;
+  --sc-indigo-dark: #4f46e5;
+  --sc-white: #ffffff;
+  --sc-dark-void: #0a0e1a;
+  --sc-midnight: #0f1229;
+
+  /* Semantic tokens — light mode */
+  --color-bg: var(--sc-white);
+  --color-surface: #f8f9fb;
+  --color-border: #dde1ea;
+  --color-text: #1a1f3a;
+  --color-text-secondary: #6a7489;
+  --color-accent: var(--sc-blue);
+  --color-accent-bg: rgba(74, 158, 255, 0.1);
+  --color-accent-border: rgba(74, 158, 255, 0.4);
+  --color-danger: #ef4444;
+  --color-danger-bg: rgba(239, 68, 68, 0.08);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(26, 31, 58, 0.12);
+  --shadow-md: 0 4px 6px rgba(26, 31, 58, 0.15);
+  --shadow-lg: 0 10px 25px rgba(26, 31, 58, 0.20);
+
+  /* Spacing */
+  --sc-space-xs: 4px;
+  --sc-space-sm: 8px;
+  --sc-space-md: 16px;
+  --sc-space-lg: 24px;
+  --sc-space-xl: 32px;
+  --sc-space-2xl: 48px;
+
+  /* Border radius */
+  --sc-radius-sm: 6px;
+  --sc-radius-md: 8px;
+  --sc-radius-lg: 12px;
+
+  /* Typography */
+  --sc-font: Inter, 'Space Grotesk', Outfit, system-ui, sans-serif;
+  --sc-font-mono: ui-monospace, Consolas, monospace;
+
+  /* Type scale */
+  --sc-text-xs: 0.75rem;
+  --sc-text-sm: 0.875rem;
+  --sc-text-base: 1rem;
+  --sc-text-lg: 1.25rem;
+  --sc-text-xl: 1.5rem;
+  --sc-text-2xl: 2rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: var(--sc-dark-void);
+    --color-surface: var(--sc-midnight);
+    --color-border: #1e2340;
+    --color-text: var(--sc-silver);
+    --color-text-secondary: #7a8499;
+    --color-accent: var(--sc-blue);
+    --color-accent-bg: rgba(74, 158, 255, 0.15);
+    --color-accent-border: rgba(74, 158, 255, 0.35);
+    --color-danger: #f87171;
+    --color-danger-bg: rgba(248, 113, 113, 0.12);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+}
