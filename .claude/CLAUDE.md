@@ -22,20 +22,26 @@ accrete/
 ├── src/
 │   ├── sidepanel/
 │   │   ├── main.tsx         # React root for side panel
-│   │   ├── SidePanel.tsx    # UI: header + toggle, group list, footer link to options
+│   │   ├── SidePanel.tsx    # UI: header + on/off toggle, Sort All Tabs, live group list, footer link
 │   │   └── SidePanel.css    # SC-branded dark-background styles
 │   │
 │   ├── options/
 │   │   ├── main.tsx         # React root for options page
-│   │   ├── Options.tsx      # UI: general toggles, domain→group rules table, danger zone
+│   │   ├── Options.tsx      # UI: Enable + Sort by Domain toggles, domain/regex rules editor, danger zone
 │   │   └── Options.css      # SC-branded light-background styles
 │   │
 │   ├── background/
-│   │   └── service-worker.ts  # tabs.onCreated / tabs.onUpdated stubs; Chrome sidePanel setup
+│   │   ├── service-worker.ts  # Event wiring (tabs, Sort All message), Chrome sidePanel setup
+│   │   ├── sorter.ts        # sortTab / sortTabs: move a tab into its group (rules, then Sort by Domain)
+│   │   ├── startup.ts       # Startup settling: no sorting until session restore goes quiet
+│   │   ├── state.ts         # storage.session state: seenTabs, openerGrouped, settling
+│   │   └── badge.ts         # OFF badge while auto-sorting is disabled
 │   │
 │   ├── shared/
-│   │   ├── types.ts         # TabGroupRule, ExtensionSettings interfaces
+│   │   ├── types.ts         # TabGroupRule, ExtensionSettings, normalizeSettings (migration)
 │   │   ├── storage.ts       # browser.storage.sync wrappers
+│   │   ├── matching.ts      # Pure domain/regex matching (unit-tested in matching.test.ts)
+│   │   ├── chromeTabGroups.ts # Typed access to chrome tabGroups API, tabs.group, tab.groupId
 │   │   └── styles/
 │   │       └── tokens.css   # Full SC brand token system (colors, spacing, type, radii)
 │   │
@@ -54,6 +60,7 @@ npm run build:chrome    # Chrome/Brave only → dist/chrome/
 npm run build:firefox   # Firefox only → dist/firefox/
 npm run dev             # Watch mode (Chrome)
 npm run dev:firefox     # Watch mode (Firefox)
+npm test                # Unit tests (Vitest)
 ```
 
 Output directories:
@@ -101,7 +108,7 @@ All colors, spacing, and typography use CSS custom properties from `src/shared/s
 |---|---|---|
 | Sidebar | `chrome.sidePanel` API | `sidebar_action` in manifest |
 | Background | Service worker (can be suspended) | Persistent background script |
-| Tab groups | Full `tabGroups` API | Limited / not supported |
+| Tab groups | Full `tabGroups` API | Recent Firefox has a `tabGroups` API, but Accrete's sorting is Chrome-only for now |
 | Manifest | `manifest-chrome.json` | `manifest-firefox.json` |
 
 ---
@@ -118,10 +125,15 @@ All colors, spacing, and typography use CSS custom properties from `src/shared/s
 
 ---
 
+## Sorting Behavior (implemented)
+
+- Each tab is auto-sorted **once**, when it first reaches an http(s) URL (`seenTabs` in `storage.session`). After that only **Sort All Tabs** moves it. Group/window moves never trigger a sort.
+- Rules (`matchType: 'domain' | 'regex'`, regex tested against the hostname) are checked in list order; first match wins and can create its group. Otherwise, with `sortByDomain`, the tab joins a group that already holds a tab from the same domain.
+- A tab grouped by hand before its first sort is marked seen. Tabs the browser puts in their opener's group (`openerGrouped`) are still sorted.
+- Startup settling: whenever session state is empty (browser start, install/update/reload), nothing sorts until tab events are quiet for ~3s (30s cap); then all open tabs are marked seen.
+- `settings.enabled` is the master switch for auto-sorting (OFF badge). Sort All Tabs works regardless.
+
 ## What's Not Implemented Yet
 
-The tab-sorting logic is stubbed — the listeners in `src/background/service-worker.ts` fire but do nothing yet. The next implementation steps are:
-1. Domain extraction from tab URL
-2. Matching domain against `TabGroupRule[]` from storage
-3. Finding or creating a matching `tabGroup` in the right window
-4. Moving the tab into that group via `browser.tabs.move` + `tabGroups` API (Chrome only; stub for Firefox)
+- Firefox tab grouping (`__FIREFOX__` gates all sorting listeners off).
+- Editing a rule in place; import/export of rules.

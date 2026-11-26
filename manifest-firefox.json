@@ -5,7 +5,8 @@
   "description": "Automatically sorts tabs into matching tab groups across windows.",
   "permissions": ["tabs", "tabGroups", "storage"],
   "background": {
-    "scripts": ["background.js"]
+    "scripts": ["background.js"],
+    "type": "module"
   },
   "sidebar_action": {
     "default_panel": "sidepanel.html",
@@ -25,6 +26,10 @@
       "48": "assets/icon-48.png",
       "128": "assets/icon-128.png"
     }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "icons": {
     "16": "assets/icon-16.png",

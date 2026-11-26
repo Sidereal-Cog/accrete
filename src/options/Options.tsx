@@ -1,26 +1,58 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { normalizeDomain, validateRegex } from '../shared/matching'
 import { getSettings, saveSettings } from '../shared/storage'
-import type { ExtensionSettings, TabGroupRule } from '../shared/types'
+import {
+  GROUP_COLORS,
+  type ExtensionSettings,
+  type GroupColor,
+  type MatchType,
+  type TabGroupRule,
+} from '../shared/types'
 
-function generateId() {
-  return Math.random().toString(36).slice(2)
+const PATTERN_PLACEHOLDER: Record<MatchType, string> = {
+  domain: 'github.com',
+  regex: '^(m\\.)?youtube\\.com$|^youtu\\.be$',
+}
+
+function ChevronIcon({ direction }: { direction: 'up' | 'down' }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={direction === 'up' ? 'M5 12.5 10 7.5l5 5' : 'M5 7.5l5 5 5-5'} />
+    </svg>
+  )
 }
 
 export default function Options() {
   const [settings, setSettings] = useState<ExtensionSettings | null>(null)
-  const [newDomain, setNewDomain] = useState('')
-  const [newGroup, setNewGroup] = useState('')
+  const [matchType, setMatchType] = useState<MatchType>('domain')
+  const [pattern, setPattern] = useState('')
+  const [groupName, setGroupName] = useState('')
+  const [color, setColor] = useState<GroupColor>('blue')
+  const [addError, setAddError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     getSettings().then(setSettings)
+    return () => clearTimeout(savedTimer.current)
   }, [])
 
   async function persist(updated: ExtensionSettings) {
     setSettings(updated)
     await saveSettings(updated)
+    clearTimeout(savedTimer.current)
     setSaved(true)
-    setTimeout(() => setSaved(false), 1500)
+    savedTimer.current = setTimeout(() => setSaved(false), 1500)
   }
 
   function toggleEnabled() {
@@ -28,26 +60,58 @@ export default function Options() {
     persist({ ...settings, enabled: !settings.enabled })
   }
 
-  function toggleAutoSort() {
+  function toggleSortByDomain() {
     if (!settings) return
-    persist({ ...settings, autoSortOnOpen: !settings.autoSortOnOpen })
+    persist({ ...settings, sortByDomain: !settings.sortByDomain })
   }
 
+  // Live regex feedback; domain problems are reported when Add is pressed.
+  const regexError =
+    matchType === 'regex' && pattern.trim() ? validateRegex(pattern.trim()) : null
+  const canAdd = pattern.trim() !== '' && groupName.trim() !== '' && regexError === null
+
   function addRule() {
-    if (!settings || !newDomain.trim() || !newGroup.trim()) return
+    if (!settings || !canAdd) return
+
+    let rulePattern = pattern.trim()
+    if (matchType === 'domain') {
+      const domain = normalizeDomain(rulePattern)
+      if (!domain) {
+        setAddError('Enter a domain like github.com')
+        return
+      }
+      rulePattern = domain
+    }
+    if (settings.rules.some((r) => r.matchType === matchType && r.pattern === rulePattern)) {
+      setAddError('This rule already exists')
+      return
+    }
+
     const rule: TabGroupRule = {
-      id: generateId(),
-      domain: newDomain.trim().toLowerCase(),
-      groupName: newGroup.trim(),
+      id: crypto.randomUUID(),
+      matchType,
+      pattern: rulePattern,
+      groupName: groupName.trim(),
+      color,
     }
     persist({ ...settings, rules: [...settings.rules, rule] })
-    setNewDomain('')
-    setNewGroup('')
+    setPattern('')
+    setGroupName('')
+    setAddError(null)
   }
 
   function removeRule(id: string) {
     if (!settings) return
     persist({ ...settings, rules: settings.rules.filter((r) => r.id !== id) })
+  }
+
+  function moveRule(index: number, delta: -1 | 1) {
+    if (!settings) return
+    const target = index + delta
+    if (target < 0 || target >= settings.rules.length) return
+    const rules = [...settings.rules]
+    ;[rules[index], rules[target]] = [rules[target], rules[index]]
+    persist({ ...settings, rules })
   }
 
   function resetAll() {
@@ -56,7 +120,13 @@ export default function Options() {
     persist({ ...settings, rules: [] })
   }
 
+  function onAddKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Enter') addRule()
+  }
+
   if (!settings) return <div className="options-loading">Loading…</div>
+
+  const fieldError = regexError ? `Invalid pattern: ${regexError}` : addError
 
   return (
     <div className="options">
@@ -73,12 +143,13 @@ export default function Options() {
           <label className="setting-row">
             <div className="setting-info">
               <span className="setting-label">Enable Accrete</span>
-              <span className="setting-description">Automatically sort tabs into groups</span>
+              <span className="setting-description">Sort tabs into groups automatically</span>
             </div>
             <button
               className={`toggle ${settings.enabled ? 'toggle--on' : 'toggle--off'}`}
               onClick={toggleEnabled}
-              aria-label={settings.enabled ? 'Disable' : 'Enable'}
+              aria-label={settings.enabled ? 'Disable Accrete' : 'Enable Accrete'}
+              aria-pressed={settings.enabled}
             >
               <span className="toggle-knob" />
             </button>
@@ -86,13 +157,16 @@ export default function Options() {
 
           <label className="setting-row">
             <div className="setting-info">
-              <span className="setting-label">Sort on tab open</span>
-              <span className="setting-description">Move new tabs to their group immediately</span>
+              <span className="setting-label">Sort by Domain</span>
+              <span className="setting-description">
+                Join a group that already has tabs from the same site, even without a rule
+              </span>
             </div>
             <button
-              className={`toggle ${settings.autoSortOnOpen ? 'toggle--on' : 'toggle--off'}`}
-              onClick={toggleAutoSort}
-              aria-label={settings.autoSortOnOpen ? 'Disable auto-sort' : 'Enable auto-sort'}
+              className={`toggle ${settings.sortByDomain ? 'toggle--on' : 'toggle--off'}`}
+              onClick={toggleSortByDomain}
+              aria-label={settings.sortByDomain ? 'Disable Sort by Domain' : 'Enable Sort by Domain'}
+              aria-pressed={settings.sortByDomain}
             >
               <span className="toggle-knob" />
             </button>
@@ -103,58 +177,143 @@ export default function Options() {
         <section className="options-section">
           <h2 className="section-title">Group Rules</h2>
           <p className="section-description">
-            Map domains to tab group names. Subdomains are included automatically.
+            Send matching tabs to a named group. Domain rules include subdomains. Regex rules are
+            tested against the hostname.
           </p>
 
-          {settings.rules.length > 0 && (
-            <table className="rules-table">
-              <thead>
-                <tr>
-                  <th>Domain</th>
-                  <th>Group name</th>
-                  <th aria-label="Actions"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {settings.rules.map((rule) => (
-                  <tr key={rule.id}>
-                    <td className="rule-domain">{rule.domain}</td>
-                    <td className="rule-group">{rule.groupName}</td>
-                    <td>
-                      <button
-                        className="btn-remove"
-                        onClick={() => removeRule(rule.id)}
-                        aria-label={`Remove rule for ${rule.domain}`}
-                      >
-                        ×
-                      </button>
-                    </td>
+          {settings.rules.length === 0 ? (
+            <p className="rules-empty">
+              {settings.sortByDomain
+                ? 'No rules yet. Tabs still join groups that already have the same site when Sort by Domain is on.'
+                : 'No rules yet.'}
+            </p>
+          ) : (
+            <>
+              <p className="rules-hint">First matching rule wins.</p>
+              <table className="rules-table">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Pattern</th>
+                    <th>Group</th>
+                    <th aria-label="Actions"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {settings.rules.map((rule, index) => (
+                    <tr key={rule.id}>
+                      <td>
+                        <span className={`chip chip--${rule.matchType}`}>{rule.matchType}</span>
+                      </td>
+                      <td className="rule-pattern">{rule.pattern}</td>
+                      <td>
+                        <span className="rule-group">
+                          <span
+                            className="rule-dot"
+                            style={{ background: `var(--group-${rule.color ?? 'grey'})` }}
+                            aria-hidden="true"
+                          />
+                          {rule.groupName}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="rule-actions">
+                          <button
+                            className="btn-icon"
+                            onClick={() => moveRule(index, -1)}
+                            disabled={index === 0}
+                            aria-label="Move rule up"
+                          >
+                            <ChevronIcon direction="up" />
+                          </button>
+                          <button
+                            className="btn-icon"
+                            onClick={() => moveRule(index, 1)}
+                            disabled={index === settings.rules.length - 1}
+                            aria-label="Move rule down"
+                          >
+                            <ChevronIcon direction="down" />
+                          </button>
+                          <button
+                            className="btn-remove"
+                            onClick={() => removeRule(rule.id)}
+                            aria-label={`Remove rule for ${rule.pattern}`}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
 
           <div className="rule-add">
-            <input
-              className="input"
-              type="text"
-              placeholder="domain (e.g. github.com)"
-              value={newDomain}
-              onChange={(e) => setNewDomain(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && addRule()}
-            />
-            <input
-              className="input"
-              type="text"
-              placeholder="group name"
-              value={newGroup}
-              onChange={(e) => setNewGroup(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && addRule()}
-            />
-            <button className="btn-primary" onClick={addRule}>
-              Add
-            </button>
+            <div className="rule-add-fields">
+              <select
+                className="select"
+                value={matchType}
+                onChange={(e) => {
+                  setMatchType(e.target.value as MatchType)
+                  setAddError(null)
+                }}
+                aria-label="Rule type"
+              >
+                <option value="domain">Domain</option>
+                <option value="regex">Regex</option>
+              </select>
+              <input
+                className="input input--mono"
+                type="text"
+                placeholder={PATTERN_PLACEHOLDER[matchType]}
+                value={pattern}
+                onChange={(e) => {
+                  setPattern(e.target.value)
+                  setAddError(null)
+                }}
+                onKeyDown={onAddKeyDown}
+                aria-label={matchType === 'domain' ? 'Domain' : 'Regex pattern'}
+                aria-invalid={fieldError ? true : undefined}
+                aria-describedby={fieldError ? 'rule-add-error' : undefined}
+                spellCheck={false}
+              />
+              <input
+                className="input"
+                type="text"
+                placeholder="group name"
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                onKeyDown={onAddKeyDown}
+                aria-label="Group name"
+              />
+            </div>
+
+            <div className="rule-add-footer">
+              <div className="swatches" role="group" aria-label="Group color">
+                {GROUP_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`swatch ${color === c ? 'swatch--selected' : ''}`}
+                    style={{ background: `var(--group-${c})` }}
+                    onClick={() => setColor(c)}
+                    aria-label={c}
+                    aria-pressed={color === c}
+                  />
+                ))}
+              </div>
+              <button className="btn-primary" onClick={addRule} disabled={!canAdd}>
+                Add
+              </button>
+            </div>
+
+            {fieldError && (
+              <p className="field-error" id="rule-add-error" role="alert">
+                {fieldError}
+              </p>
+            )}
           </div>
         </section>
 
@@ -164,7 +323,7 @@ export default function Options() {
           <div className="danger-row">
             <div className="setting-info">
               <span className="setting-label">Reset all rules</span>
-              <span className="setting-description">Permanently remove all domain → group mappings</span>
+              <span className="setting-description">Permanently remove all group rules</span>
             </div>
             <button className="btn-danger" onClick={resetAll}>
               Reset

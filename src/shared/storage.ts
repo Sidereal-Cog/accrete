@@ -1,10 +1,10 @@
 import browser from 'webextension-polyfill'
 import type { ExtensionSettings } from './types'
-import { DEFAULT_SETTINGS } from './types'
+import { normalizeSettings } from './types'
 
 export async function getSettings(): Promise<ExtensionSettings> {
   const result = await browser.storage.sync.get('settings')
-  return (result.settings as ExtensionSettings) ?? DEFAULT_SETTINGS
+  return normalizeSettings(result.settings)
 }
 
 export async function saveSettings(settings: ExtensionSettings): Promise<void> {

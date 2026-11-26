@@ -23,6 +23,21 @@
   --color-accent-border: rgba(74, 158, 255, 0.4);
   --color-danger: #ef4444;
   --color-danger-bg: rgba(239, 68, 68, 0.08);
+  --color-toggle-off: #dde1ea;
+  /* Extended accents: dark variants on light backgrounds */
+  --color-accent-teal: var(--sc-teal-dark);
+  --color-accent-indigo: var(--sc-indigo-dark);
+
+  /* Chrome tab group colors (functional, not brand) */
+  --group-grey: #9aa0b4;
+  --group-blue: #4a9eff;
+  --group-red: #f87171;
+  --group-yellow: #fbbf24;
+  --group-green: #34d399;
+  --group-pink: #f472b6;
+  --group-purple: #a78bfa;
+  --group-cyan: #2dd4bf;
+  --group-orange: #fb923c;
 
   /* Shadows */
   --shadow-sm: 0 1px 3px rgba(26, 31, 58, 0.12);
@@ -70,5 +85,30 @@
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.45);
     --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
+    --color-toggle-off: #2e3450;
+    /* Extended accents: light variants on dark backgrounds */
+    --color-accent-teal: var(--sc-teal);
+    --color-accent-indigo: var(--sc-indigo);
   }
+}
+
+/* Always-dark surfaces (side panel): <html data-theme="dark"> */
+:root[data-theme='dark'] {
+  --color-bg: var(--sc-dark-void);
+  --color-surface: var(--sc-midnight);
+  --color-border: #1e2340;
+  --color-text: var(--sc-silver);
+  --color-text-secondary: #7a8499;
+  --color-accent: var(--sc-blue);
+  --color-accent-bg: rgba(74, 158, 255, 0.15);
+  --color-accent-border: rgba(74, 158, 255, 0.35);
+  --color-danger: #f87171;
+  --color-danger-bg: rgba(248, 113, 113, 0.12);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
+  --color-toggle-off: #2e3450;
+  /* Extended accents: light variants on dark backgrounds */
+  --color-accent-teal: var(--sc-teal);
+  --color-accent-indigo: var(--sc-indigo);
 }
