@@ -10,35 +10,46 @@ interface TabGroupInfo {
   tabCount: number
 }
 
+// Chrome's tabGroups API isn't in the webextension-polyfill types.
+interface ChromeTabGroup {
+  id: number
+  title?: string
+  color: string
+}
+
+interface TabGroupsApi {
+  query(queryInfo: { windowId?: number }): Promise<ChromeTabGroup[]>
+}
+
 export default function SidePanel() {
   const [settings, setSettings] = useState<ExtensionSettings | null>(null)
   const [groups, setGroups] = useState<TabGroupInfo[]>([])
 
   useEffect(() => {
+    async function loadGroups() {
+      // tabGroups API is Chrome-only; stub gracefully for Firefox
+      const tabGroupsApi = (browser as unknown as { tabGroups?: TabGroupsApi }).tabGroups
+      if (!tabGroupsApi) return
+
+      try {
+        const allGroups: TabGroupInfo[] = []
+        const windows = await browser.windows.getAll({ populate: true })
+        for (const win of windows) {
+          const rawGroups = await tabGroupsApi.query({ windowId: win.id })
+          for (const g of rawGroups) {
+            const count = win.tabs?.filter((t) => (t as unknown as Record<string, unknown>).groupId === g.id).length ?? 0
+            allGroups.push({ id: g.id, title: g.title || '(unnamed)', color: g.color, tabCount: count })
+          }
+        }
+        setGroups(allGroups)
+      } catch {
+        // tabGroups not available
+      }
+    }
+
     getSettings().then(setSettings)
     loadGroups()
   }, [])
-
-  async function loadGroups() {
-    // tabGroups API is Chrome-only; stub gracefully for Firefox
-    const tabGroupsApi = (browser as any).tabGroups
-    if (!tabGroupsApi) return
-
-    try {
-      const allGroups: TabGroupInfo[] = []
-      const windows = await browser.windows.getAll({ populate: true })
-      for (const win of windows) {
-        const rawGroups = await tabGroupsApi.query({ windowId: win.id })
-        for (const g of rawGroups) {
-          const count = win.tabs?.filter((t) => (t as unknown as Record<string, unknown>).groupId === g.id).length ?? 0
-          allGroups.push({ id: g.id, title: g.title || '(unnamed)', color: g.color, tabCount: count })
-        }
-      }
-      setGroups(allGroups)
-    } catch {
-      // tabGroups not available
-    }
-  }
 
   async function toggleEnabled() {
     if (!settings) return
