@@ -396,13 +396,69 @@ select:focus-visible {
   background: var(--color-danger-bg);
 }
 
-/* Danger zone */
-.danger-row {
+.btn-secondary {
+  padding: var(--sc-space-sm) var(--sc-space-md);
+  background: transparent;
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--sc-radius-sm);
+  font-family: var(--sc-font);
+  font-size: var(--sc-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-accent-bg);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Label on the left, buttons on the right */
+.action-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sc-space-md);
+  flex-wrap: wrap;
 }
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sc-space-sm);
+}
+
+/* Import */
+.import-error {
+  margin-top: var(--sc-space-md);
+}
+
+.import-preview {
+  margin-top: var(--sc-space-md);
+  padding: var(--sc-space-md);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--sc-radius-md);
+  background: var(--color-bg);
+}
+
+.import-summary {
+  margin: 0 0 var(--sc-space-sm);
+  font-size: var(--sc-text-sm);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.import-hint {
+  margin: 0 0 var(--sc-space-md);
+}
+
+/* Danger zone */
 
 .btn-danger {
   padding: var(--sc-space-sm) var(--sc-space-md);
@@ -444,6 +500,15 @@ select:focus-visible {
     color: var(--color-text);
     border: 1px solid var(--color-accent-border);
   }
+}
+
+/* Selector doubled so it also wins over the dark-mode .save-toast rule above */
+.save-toast.save-toast--error {
+  max-width: 360px;
+  margin-left: var(--sc-space-lg);
+  background: var(--color-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
 }
 
 @keyframes toast-in {

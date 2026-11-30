@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Accrete",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Automatically sorts tabs into matching tab groups across windows.",
   "permissions": ["tabs", "tabGroups", "storage", "sidePanel"],
   "background": {

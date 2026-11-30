@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { normalizeDomain, validateRegex } from '../shared/matching'
-import { getSettings, saveSettings } from '../shared/storage'
+import { isSameRule, mergeRules, parseRulesFile, serializeRules } from '../shared/rulesFile'
+import { describeSaveError, getSettings, saveSettings } from '../shared/storage'
 import {
   GROUP_COLORS,
   type ExtensionSettings,
@@ -12,6 +13,38 @@ import {
 const PATTERN_PLACEHOLDER: Record<MatchType, string> = {
   domain: 'github.com',
   regex: '^(m\\.)?youtube\\.com$|^youtu\\.be$',
+}
+
+const MAX_IMPORT_BYTES = 1024 * 1024
+
+interface ImportPreview {
+  fileName: string
+  rules: TabGroupRule[]
+  invalid: number
+  duplicates: number
+}
+
+function countRules(count: number): string {
+  return `${count} ${count === 1 ? 'rule' : 'rules'}`
+}
+
+function exportFileName(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `accrete-rules-${now.getFullYear()}-${month}-${day}.json`
+}
+
+function downloadJson(fileName: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // Revoking right away can cancel the download in Firefox.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 function ChevronIcon({ direction }: { direction: 'up' | 'down' }) {
@@ -40,19 +73,35 @@ export default function Options() {
   const [color, setColor] = useState<GroupColor>('blue')
   const [addError, setAddError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [importPreview, setImportPreview] = useState<ImportPreview | null>(null)
+  const [importError, setImportError] = useState<string | null>(null)
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const importButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     getSettings().then(setSettings)
     return () => clearTimeout(savedTimer.current)
   }, [])
 
-  async function persist(updated: ExtensionSettings) {
+  /** Returns whether the save succeeded. On failure the page goes back to what's stored. */
+  async function persist(updated: ExtensionSettings): Promise<boolean> {
+    const previous = settings
     setSettings(updated)
-    await saveSettings(updated)
+    try {
+      await saveSettings(updated)
+    } catch (err) {
+      console.warn('[accrete] saving settings failed', err)
+      setSettings(await getSettings().catch(() => previous))
+      setSaveError(describeSaveError(err))
+      return false
+    }
+    setSaveError(null)
     clearTimeout(savedTimer.current)
     setSaved(true)
     savedTimer.current = setTimeout(() => setSaved(false), 1500)
+    return true
   }
 
   function toggleEnabled() {
@@ -70,7 +119,7 @@ export default function Options() {
     matchType === 'regex' && pattern.trim() ? validateRegex(pattern.trim()) : null
   const canAdd = pattern.trim() !== '' && groupName.trim() !== '' && regexError === null
 
-  function addRule() {
+  async function addRule() {
     if (!settings || !canAdd) return
 
     let rulePattern = pattern.trim()
@@ -82,7 +131,7 @@ export default function Options() {
       }
       rulePattern = domain
     }
-    if (settings.rules.some((r) => r.matchType === matchType && r.pattern === rulePattern)) {
+    if (settings.rules.some((r) => isSameRule(r, { matchType, pattern: rulePattern }))) {
       setAddError('This rule already exists')
       return
     }
@@ -94,7 +143,7 @@ export default function Options() {
       groupName: groupName.trim(),
       color,
     }
-    persist({ ...settings, rules: [...settings.rules, rule] })
+    if (!(await persist({ ...settings, rules: [...settings.rules, rule] }))) return
     setPattern('')
     setGroupName('')
     setAddError(null)
@@ -120,11 +169,74 @@ export default function Options() {
     persist({ ...settings, rules: [] })
   }
 
+  function exportRules() {
+    if (!settings) return
+    downloadJson(exportFileName(), serializeRules(settings.rules))
+  }
+
+  async function onImportFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImportPreview(null)
+    setImportError(null)
+
+    if (file.size > MAX_IMPORT_BYTES) {
+      setImportError('This file is too large to be an Accrete rules file.')
+    } else {
+      try {
+        const result = parseRulesFile(await file.text())
+        if (result.ok) {
+          const { rules, invalid, duplicates } = result
+          setImportPreview({ fileName: file.name, rules, invalid, duplicates })
+        } else {
+          setImportError(result.error)
+        }
+      } catch (err) {
+        console.warn('[accrete] reading import file failed', err)
+        setImportError("Couldn't read this file.")
+      }
+    }
+    // Lets the same file be picked again after it's been edited.
+    if (fileInput.current) fileInput.current.value = ''
+  }
+
+  function closeImport() {
+    setImportPreview(null)
+    importButton.current?.focus()
+  }
+
+  async function confirmImport(mode: 'merge' | 'replace') {
+    if (!importPreview) return
+    const { rules } = importPreview
+    try {
+      // Re-read so a toggle changed in the side panel meanwhile isn't overwritten.
+      const current = await getSettings()
+      const updated = mode === 'merge' ? mergeRules(current.rules, rules) : rules
+      if (await persist({ ...current, rules: updated })) closeImport()
+    } catch (err) {
+      console.warn('[accrete] import failed', err)
+      setSaveError("Couldn't import these rules.")
+    }
+  }
+
   function onAddKeyDown(e: KeyboardEvent) {
     if (e.key === 'Enter') addRule()
   }
 
   if (!settings) return <div className="options-loading">Loading…</div>
+
+  const newCount = importPreview
+    ? mergeRules(settings.rules, importPreview.rules).length - settings.rules.length
+    : 0
+  const importSummary: string[] = []
+  if (importPreview) {
+    const { fileName, rules, invalid, duplicates } = importPreview
+    const existing = rules.length - newCount
+    importSummary.push(`${countRules(rules.length)} in ${fileName}.`)
+    if (existing > 0) importSummary.push(`${existing} already ${existing === 1 ? 'exists' : 'exist'}.`)
+    if (invalid > 0) importSummary.push(`${invalid} invalid skipped.`)
+    if (duplicates > 0) importSummary.push(`${duplicates} repeated skipped.`)
+  }
 
   const fieldError = regexError ? `Invalid pattern: ${regexError}` : addError
 
@@ -317,10 +429,95 @@ export default function Options() {
           </div>
         </section>
 
+        {/* Import / export */}
+        <section className="options-section">
+          <h2 className="section-title">Import / Export</h2>
+          <div className="action-row">
+            <div className="setting-info">
+              <span className="setting-label">Group rules file</span>
+              <span className="setting-description">
+                Back up your rules, share them, or move them to another browser
+              </span>
+            </div>
+            <div className="action-buttons">
+              <button
+                ref={importButton}
+                className="btn-secondary"
+                onClick={() => fileInput.current?.click()}
+              >
+                Import
+              </button>
+              <button
+                className="btn-secondary"
+                onClick={exportRules}
+                disabled={settings.rules.length === 0}
+              >
+                Export
+              </button>
+            </div>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".json,application/json"
+              onChange={onImportFile}
+              aria-label="Rules file"
+              hidden
+            />
+          </div>
+
+          {importError && (
+            <p className="field-error import-error" role="alert">
+              {importError}
+            </p>
+          )}
+
+          {importPreview && (
+            <div className="import-preview" role="group" aria-labelledby="import-summary">
+              <p className="import-summary" id="import-summary">
+                {importSummary.join(' ')}
+              </p>
+              {settings.rules.length > 0 && (
+                <p className="setting-description import-hint">
+                  Merge keeps your rules and adds new ones. Replace removes your current rules
+                  first.
+                </p>
+              )}
+              <div className="action-buttons">
+                {settings.rules.length > 0 ? (
+                  <>
+                    <button
+                      className="btn-primary"
+                      onClick={() => confirmImport('merge')}
+                      disabled={newCount === 0}
+                    >
+                      Merge
+                    </button>
+                    <button className="btn-danger" onClick={() => confirmImport('replace')}>
+                      Replace
+                    </button>
+                  </>
+                ) : (
+                  <button className="btn-primary" onClick={() => confirmImport('merge')}>
+                    Import
+                  </button>
+                )}
+                <button
+                  className="btn-secondary"
+                  onClick={closeImport}
+                  aria-describedby="import-summary"
+                  autoFocus
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
         {/* Danger zone */}
         <section className="options-section options-section--danger">
           <h2 className="section-title section-title--danger">Danger zone</h2>
-          <div className="danger-row">
+          <div className="action-row">
             <div className="setting-info">
               <span className="setting-label">Reset all rules</span>
               <span className="setting-description">Permanently remove all group rules</span>
@@ -332,7 +529,13 @@ export default function Options() {
         </section>
       </main>
 
-      {saved && <div className="save-toast">Saved</div>}
+      {saveError ? (
+        <div className="save-toast save-toast--error" role="alert">
+          {saveError}
+        </div>
+      ) : (
+        saved && <div className="save-toast">Saved</div>
+      )}
     </div>
   )
 }

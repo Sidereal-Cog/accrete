@@ -4,7 +4,7 @@
 
 Accrete is a cross-browser extension (Chrome/Brave + Firefox) that automatically sorts tabs into matching tab groups across windows. When a new tab opens, it detects the domain and moves it to whichever window already has a group for that site.
 
-**Version:** 0.0.1  
+**Version:** 1.0.0  
 **Stack:** React 19 + TypeScript 6 + Vite 8  
 **Brand:** Sidereal Cog (SC) — see `/home/brian/Development/Sidereal Cog/brand-guidelines/`
 
@@ -27,7 +27,7 @@ accrete/
 │   │
 │   ├── options/
 │   │   ├── main.tsx         # React root for options page
-│   │   ├── Options.tsx      # UI: Enable + Sort by Domain toggles, domain/regex rules editor, danger zone
+│   │   ├── Options.tsx      # UI: Enable + Sort by Domain toggles, domain/regex rules editor, import/export, danger zone
 │   │   └── Options.css      # SC-branded light-background styles
 │   │
 │   ├── background/
@@ -41,6 +41,7 @@ accrete/
 │   │   ├── types.ts         # TabGroupRule, ExtensionSettings, normalizeSettings (migration)
 │   │   ├── storage.ts       # browser.storage.sync wrappers
 │   │   ├── matching.ts      # Pure domain/regex matching (unit-tested in matching.test.ts)
+│   │   ├── rulesFile.ts     # Pure rules import/export format + merge (unit-tested in rulesFile.test.ts)
 │   │   ├── chromeTabGroups.ts # Typed access to chrome tabGroups API, tabs.group, tab.groupId
 │   │   └── styles/
 │   │       └── tokens.css   # Full SC brand token system (colors, spacing, type, radii)
@@ -133,7 +134,13 @@ All colors, spacing, and typography use CSS custom properties from `src/shared/s
 - Startup settling: whenever session state is empty (browser start, install/update/reload), nothing sorts until tab events are quiet for ~3s (30s cap); then all open tabs are marked seen.
 - `settings.enabled` is the master switch for auto-sorting (OFF badge). Sort All Tabs works regardless.
 
+## Settings Storage and Import/Export
+
+- All settings live in one `storage.sync` item (`settings`), capped by browsers at 8 KB (about 50 rules). Saves can fail: go through `persist` in `Options.tsx`, which reverts the UI and shows `describeSaveError`.
+- Export/import covers rules only, never the toggles. Files use `format: 'accrete-rules'`, `version: 1`; ids are regenerated on import. Merge keeps the existing rule when type + pattern clash.
+
 ## What's Not Implemented Yet
 
 - Firefox tab grouping (`__FIREFOX__` gates all sorting listeners off).
-- Editing a rule in place; import/export of rules.
+- Editing a rule in place.
+- Larger rule storage (splitting rules across sync items, or local storage).

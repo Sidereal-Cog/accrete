@@ -2,7 +2,7 @@
 
 A cross-browser extension that automatically sorts tabs into matching tab groups across windows. When a new tab opens, Accrete detects its domain and moves it to whichever window already has a group for that site. Rules can also send tabs to named groups.
 
-**Version:** 0.0.1  
+**Version:** 1.0.0  
 **Targets:** Chrome / Brave (Manifest V3) · Firefox (Manifest V2)  
 Tab sorting is Chrome / Brave only for now. Firefox loads the extension, but sorting does nothing.
 
@@ -16,6 +16,8 @@ Tab sorting is Chrome / Brave only for now. Firefox loads the extension, but sor
 - **Manual placement.** Automatic sorting never moves a tab you've placed yourself, including a new tab you drag into a group before it loads a site.
 - **Sort All Tabs.** The button in the side panel sorts every open tab right away, including tabs you placed by hand. Pinned and incognito tabs are skipped.
 - **On/off switch.** The switch in the side panel header (and in Settings) pauses automatic sorting. The toolbar icon shows an **OFF** badge while it's paused. Tabs opened while paused stay where they are when you turn it back on.
+- **Import / export.** In Settings, export your rules to a JSON file, or import one. Importing lets you merge the file with your rules (yours win where they clash) or replace them. The on/off switch and Sort by Domain aren't included.
+- **Rule limit.** Accrete caps out at about 50 rules, because rules sync with your browser account and browsers limit a synced item to 8 KB. The exact number depends on how long your patterns and group names are. Saving past the limit shows an error and leaves your existing rules unchanged.
 - **Startup pause.** When the browser starts and restores your session, Accrete waits until tab activity has been quiet for about 3 seconds (30 seconds at most). Restored tabs are never re-sorted.
 
 ---
@@ -78,11 +80,12 @@ src/
   sidepanel/
     SidePanel.tsx       # Side panel UI (on/off switch, Sort All Tabs, live group list)
   options/
-    Options.tsx         # Settings page (general toggles, rules editor)
+    Options.tsx         # Settings page (general toggles, rules editor, import/export)
   shared/
     types.ts            # TabGroupRule, ExtensionSettings, settings migration
     storage.ts          # browser.storage.sync wrappers
     matching.ts         # Domain/regex rule matching (pure, unit-tested)
+    rulesFile.ts        # Rules import/export file format (pure, unit-tested)
     chromeTabGroups.ts  # Typed access to Chrome's tabGroups API and tabs.group
     styles/
       tokens.css        # Sidereal Cog design tokens
@@ -90,6 +93,12 @@ src/
 manifest-chrome.json    # Chrome/Brave MV3
 manifest-firefox.json   # Firefox MV2
 ```
+
+---
+
+## Possible Future Features
+
+- **Larger rule storage.** Raise the limit of about 50 rules, either by splitting rules across multiple synced items or by using local storage (which wouldn't sync between devices).
 
 ---
 
