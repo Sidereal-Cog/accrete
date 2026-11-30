@@ -6,7 +6,7 @@ Accrete is a cross-browser extension (Chrome/Brave + Firefox) that automatically
 
 **Version:** 1.0.0  
 **Stack:** React 19 + TypeScript 6 + Vite 8  
-**Brand:** Sidereal Cog (SC) — see `/home/brian/Development/Sidereal Cog/brand-guidelines/`
+**Brand:** Sidereal Cog (SC) — see the `sc-brand-guidelines` skill (`cog` plugin)
 
 ---
 
