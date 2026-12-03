@@ -1,3 +1,7 @@
+/**
+ * Unit tests for matching.ts (hostname/domain handling, regex validation,
+ * rule matching) and for `normalizeSettings` migration in types.ts.
+ */
 import { describe, expect, it } from 'vitest'
 import {
   extractDomain,
@@ -8,6 +12,7 @@ import {
 } from './matching'
 import { DEFAULT_SETTINGS, normalizeSettings, type TabGroupRule } from './types'
 
+/** Builds a rule with no color. The group name defaults to the id, which keeps assertions short. */
 function rule(
   id: string,
   matchType: TabGroupRule['matchType'],

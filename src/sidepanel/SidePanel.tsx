@@ -1,3 +1,8 @@
+/**
+ * Side panel UI (Chrome side panel / Firefox sidebar): the on/off switch,
+ * the Sort All Tabs button, a live list of open tab groups with tab counts,
+ * and a link to the options page.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import browser from 'webextension-polyfill'
 import type { Storage, Tabs } from 'webextension-polyfill'
@@ -11,8 +16,10 @@ import {
   type SortAllResponse,
 } from '../shared/types'
 
+/** One row of the group list. */
 interface TabGroupInfo {
   id: number
+  /** Group title, or "(unnamed)". */
   title: string
   color: GroupColor
   tabCount: number
@@ -21,14 +28,22 @@ interface TabGroupInfo {
 // tabGroups API is Chrome-only; Firefox gets an empty list and no Sort All button.
 const tabGroupsApi = getTabGroups()
 
+// Sorting or restoring a window fires a burst of tab/group events; wait this
+// long after the last one before re-reading the group list.
 const REFRESH_DEBOUNCE_MS = 150
+/** How long the Sort All result toast stays up. */
 const TOAST_MS = 2500
 
+/** Toast text for a Sort All Tabs result. */
 function sortResultMessage(moved: number): string {
   if (moved === 0) return 'All tabs already sorted'
   return moved === 1 ? 'Moved 1 tab' : `Moved ${moved} tabs`
 }
 
+/**
+ * Root component of the side panel. Keeps the group list and the enabled
+ * switch in sync with the browser and with changes made in other views.
+ */
 export default function SidePanel() {
   const [settings, setSettings] = useState<ExtensionSettings | null>(null)
   const [groups, setGroups] = useState<TabGroupInfo[]>([])
@@ -36,6 +51,10 @@ export default function SidePanel() {
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
+  /**
+   * Re-reads every tab group in every window. Windows are fetched with their
+   * tabs (`populate`) because the group API has no tab counts.
+   */
   const loadGroups = useCallback(async () => {
     if (!tabGroupsApi) return
     try {
@@ -61,12 +80,14 @@ export default function SidePanel() {
       clearTimeout(refreshTimer)
       refreshTimer = setTimeout(() => void loadGroups(), REFRESH_DEBOUNCE_MS)
     }
+    // Only group changes affect the list; skip the frequent title/URL/loading updates.
     const onTabUpdated = (
       _tabId: number,
       changeInfo: Tabs.OnUpdatedChangeInfoType
     ) => {
       if ('groupId' in changeInfo) scheduleRefresh()
     }
+    // Follow the enabled switch when it's changed from the options page.
     const onStorageChanged = (changes: Record<string, Storage.StorageChange>, area: string) => {
       if (area === 'sync' && changes.settings) {
         setSettings(normalizeSettings(changes.settings.newValue))
@@ -100,20 +121,27 @@ export default function SidePanel() {
     }
   }, [loadGroups])
 
+  // Cancel a pending toast hide on unmount.
   useEffect(() => () => clearTimeout(toastTimer.current), [])
 
+  /** Shows a toast for `TOAST_MS`, replacing any toast already showing. */
   function showToast(message: string) {
     clearTimeout(toastTimer.current)
     setToast(message)
     toastTimer.current = setTimeout(() => setToast(null), TOAST_MS)
   }
 
+  /** Flips the master auto-sort switch and saves it. The worker updates the badge. */
   async function toggleEnabled() {
     if (!settings) return
     const updated = await updateSettings({ enabled: !settings.enabled })
     setSettings(updated)
   }
 
+  /**
+   * Asks the service worker to sort every open tab and toasts how many moved.
+   * The button is disabled until the worker replies.
+   */
   async function sortAll() {
     setSorting(true)
     try {
@@ -127,6 +155,7 @@ export default function SidePanel() {
     }
   }
 
+  /** Opens the options page in a tab. */
   function openOptions() {
     browser.runtime.openOptionsPage()
   }

@@ -1,23 +1,31 @@
+/**
+ * Unit tests for rulesFile.ts: export format round-trip, import validation
+ * and error messages, and merging imported rules into existing ones.
+ */
 import { describe, expect, it } from 'vitest'
 import { isSameRule, mergeRules, parseRulesFile, serializeRules } from './rulesFile'
 import type { TabGroupRule } from './types'
 
+/** Builds the text of a valid v1 rules file; `overrides` replaces header fields to make it invalid. */
 function file(rules: unknown, overrides: Record<string, unknown> = {}): string {
   return JSON.stringify({ format: 'accrete-rules', version: 1, rules, ...overrides })
 }
 
+/** Parses `text`, failing the test if the file is rejected. Returns the success result. */
 function parseOk(text: string) {
   const result = parseRulesFile(text)
   if (!result.ok) throw new Error(`expected a valid file, got: ${result.error}`)
   return result
 }
 
+/** Parses `text`, failing the test if the file is accepted. Returns the error message. */
 function parseError(text: string): string {
   const result = parseRulesFile(text)
   if (result.ok) throw new Error('expected an error')
   return result.error
 }
 
+/** Strips ids so rules can be compared after import, which always assigns fresh ids. */
 function withoutIds(rules: TabGroupRule[]) {
   return rules.map(({ matchType, pattern, groupName, color }) => ({
     matchType,
@@ -27,6 +35,7 @@ function withoutIds(rules: TabGroupRule[]) {
   }))
 }
 
+// One of each type, one rule without a color, and a non-ASCII group name to check encoding.
 const RULES: TabGroupRule[] = [
   { id: 'a', matchType: 'regex', pattern: '^(m\\.)?youtube\\.com$', groupName: 'Video', color: 'red' },
   { id: 'b', matchType: 'domain', pattern: 'github.com', groupName: 'Code', color: 'blue' },

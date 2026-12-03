@@ -1,3 +1,8 @@
+/**
+ * Options page UI: the Enable and Sort by Domain toggles, the group rules
+ * editor (add, reorder, remove), rules import/export, and Reset all rules.
+ * Every change is saved straight to sync storage through `persist`.
+ */
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { normalizeDomain, validateRegex } from '../shared/matching'
 import { isSameRule, mergeRules, parseRulesFile, serializeRules } from '../shared/rulesFile'
@@ -10,24 +15,33 @@ import {
   type TabGroupRule,
 } from '../shared/types'
 
+/** Example pattern shown in the empty pattern field for each rule type. */
 const PATTERN_PLACEHOLDER: Record<MatchType, string> = {
   domain: 'github.com',
+  // Matches youtube.com, m.youtube.com and youtu.be, but not www.youtube.com.
   regex: '^(m\\.)?youtube\\.com$|^youtu\\.be$',
 }
 
+// 1 MiB. Synced settings can't exceed 8 KB, so any real rules file is far
+// smaller; this just avoids reading a huge file picked by mistake.
 const MAX_IMPORT_BYTES = 1024 * 1024
 
+/** A parsed import file waiting for the user to choose Merge, Replace or Cancel. */
 interface ImportPreview {
   fileName: string
   rules: TabGroupRule[]
+  /** Entries skipped as unusable. */
   invalid: number
+  /** Entries skipped as repeats within the file. */
   duplicates: number
 }
 
+/** "1 rule" / "N rules". */
 function countRules(count: number): string {
   return `${count} ${count === 1 ? 'rule' : 'rules'}`
 }
 
+/** Export file name stamped with today's local date, e.g. accrete-rules-2026-12-02.json. */
 function exportFileName(): string {
   const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -35,6 +49,11 @@ function exportFileName(): string {
   return `accrete-rules-${now.getFullYear()}-${month}-${day}.json`
 }
 
+/**
+ * Saves `text` as a JSON file through the browser's download flow, by
+ * clicking a temporary link to a blob URL. This avoids needing the
+ * `downloads` permission.
+ */
 function downloadJson(fileName: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const link = document.createElement('a')
@@ -47,6 +66,7 @@ function downloadJson(fileName: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
+/** Up or down chevron for the rule reorder buttons. Decorative; the button carries the label. */
 function ChevronIcon({ direction }: { direction: 'up' | 'down' }) {
   return (
     <svg
@@ -65,13 +85,16 @@ function ChevronIcon({ direction }: { direction: 'up' | 'down' }) {
   )
 }
 
+/** Root component of the options page. Shows "Loading…" until settings are read. */
 export default function Options() {
   const [settings, setSettings] = useState<ExtensionSettings | null>(null)
+  // Add-rule form fields.
   const [matchType, setMatchType] = useState<MatchType>('domain')
   const [pattern, setPattern] = useState('')
   const [groupName, setGroupName] = useState('')
   const [color, setColor] = useState<GroupColor>('blue')
   const [addError, setAddError] = useState<string | null>(null)
+  // Save feedback toast, import flow, and DOM handles for the hidden file picker.
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null)
@@ -85,7 +108,11 @@ export default function Options() {
     return () => clearTimeout(savedTimer.current)
   }, [])
 
-  /** Returns whether the save succeeded. On failure the page goes back to what's stored. */
+  /**
+   * Shows `updated` right away, then saves it. Returns whether the save
+   * succeeded. On failure the page goes back to what's stored and shows an
+   * error toast; on success a "Saved" toast flashes for 1.5 s.
+   */
   async function persist(updated: ExtensionSettings): Promise<boolean> {
     const previous = settings
     setSettings(updated)
@@ -104,11 +131,13 @@ export default function Options() {
     return true
   }
 
+  /** Flips the master auto-sort switch. */
   function toggleEnabled() {
     if (!settings) return
     persist({ ...settings, enabled: !settings.enabled })
   }
 
+  /** Flips Sort by Domain (join same-site groups when no rule matches). */
   function toggleSortByDomain() {
     if (!settings) return
     persist({ ...settings, sortByDomain: !settings.sortByDomain })
@@ -119,6 +148,11 @@ export default function Options() {
     matchType === 'regex' && pattern.trim() ? validateRegex(pattern.trim()) : null
   const canAdd = pattern.trim() !== '' && groupName.trim() !== '' && regexError === null
 
+  /**
+   * Validates the add form and appends the rule to the end of the list.
+   * Domain input is normalized first (e.g. "https://www.github.com/x" becomes
+   * "github.com"). The form clears only if the save succeeds.
+   */
   async function addRule() {
     if (!settings || !canAdd) return
 
@@ -149,31 +183,44 @@ export default function Options() {
     setAddError(null)
   }
 
+  /** Deletes one rule by id. */
   function removeRule(id: string) {
     if (!settings) return
     persist({ ...settings, rules: settings.rules.filter((r) => r.id !== id) })
   }
 
+  /**
+   * Swaps a rule with its neighbor (`delta` -1 = up, 1 = down). Order matters
+   * because the first matching rule wins.
+   */
   function moveRule(index: number, delta: -1 | 1) {
     if (!settings) return
     const target = index + delta
     if (target < 0 || target >= settings.rules.length) return
     const rules = [...settings.rules]
+    // The leading `;` stops this line from being parsed as a continuation of
+    // the line above (no-semicolon style + a line starting with `[`).
     ;[rules[index], rules[target]] = [rules[target], rules[index]]
     persist({ ...settings, rules })
   }
 
+  /** Removes every rule after a confirm dialog. Toggles are kept. */
   function resetAll() {
     if (!settings) return
     if (!confirm('Reset all rules? This cannot be undone.')) return
     persist({ ...settings, rules: [] })
   }
 
+  /** Downloads the current rules as an Accrete rules file. */
   function exportRules() {
     if (!settings) return
     downloadJson(exportFileName(), serializeRules(settings.rules))
   }
 
+  /**
+   * Reads and validates the picked file, then shows the import preview (or
+   * an error). Nothing is saved until the user confirms in the preview.
+   */
   async function onImportFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
@@ -200,11 +247,19 @@ export default function Options() {
     if (fileInput.current) fileInput.current.value = ''
   }
 
+  /**
+   * Hides the import preview and returns focus to the Import button, so
+   * keyboard users aren't dropped at the top of the page.
+   */
   function closeImport() {
     setImportPreview(null)
     importButton.current?.focus()
   }
 
+  /**
+   * Saves the previewed rules. `merge` keeps existing rules and appends new
+   * ones (existing rules win clashes); `replace` swaps the whole list.
+   */
   async function confirmImport(mode: 'merge' | 'replace') {
     if (!importPreview) return
     const { rules } = importPreview
@@ -219,12 +274,15 @@ export default function Options() {
     }
   }
 
+  /** Enter in either add-form field submits the rule (there's no <form> element). */
   function onAddKeyDown(e: KeyboardEvent) {
     if (e.key === 'Enter') addRule()
   }
 
   if (!settings) return <div className="options-loading">Loading…</div>
 
+  // How many previewed rules a merge would actually add (the rest clash with
+  // existing rules). Disables Merge when it's 0.
   const newCount = importPreview
     ? mergeRules(settings.rules, importPreview.rules).length - settings.rules.length
     : 0

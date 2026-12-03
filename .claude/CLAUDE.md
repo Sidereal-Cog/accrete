@@ -37,16 +37,14 @@ accrete/
 │   │   ├── state.ts         # storage.session state: seenTabs, openerGrouped, settling
 │   │   └── badge.ts         # OFF badge while auto-sorting is disabled
 │   │
-│   ├── shared/
-│   │   ├── types.ts         # TabGroupRule, ExtensionSettings, normalizeSettings (migration)
-│   │   ├── storage.ts       # browser.storage.sync wrappers
-│   │   ├── matching.ts      # Pure domain/regex matching (unit-tested in matching.test.ts)
-│   │   ├── rulesFile.ts     # Pure rules import/export format + merge (unit-tested in rulesFile.test.ts)
-│   │   ├── chromeTabGroups.ts # Typed access to chrome tabGroups API, tabs.group, tab.groupId
-│   │   └── styles/
-│   │       └── tokens.css   # Full SC brand token system (colors, spacing, type, radii)
-│   │
-│   └── index.css            # Global reset; imports tokens.css
+│   └── shared/
+│       ├── types.ts         # TabGroupRule, ExtensionSettings, normalizeSettings (migration)
+│       ├── storage.ts       # browser.storage.sync wrappers
+│       ├── matching.ts      # Pure domain/regex matching (unit-tested in matching.test.ts)
+│       ├── rulesFile.ts     # Pure rules import/export format + merge (unit-tested in rulesFile.test.ts)
+│       ├── chromeTabGroups.ts # Typed access to chrome tabGroups API, tabs.group, tab.groupId
+│       └── styles/
+│           └── tokens.css   # Full SC brand token system (colors, spacing, type, radii)
 │
 └── vite.config.ts           # MPA build; mode=chrome → dist/chrome, mode=firefox → dist/firefox
 ```

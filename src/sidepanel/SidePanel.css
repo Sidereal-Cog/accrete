@@ -1,4 +1,8 @@
-/* Side panel — always dark (sidepanel.html sets data-theme="dark") */
+/*
+ * Side panel styles. Always dark (sidepanel.html sets data-theme="dark").
+ * The toggle and button styles are repeated in Options.css because each page
+ * is its own bundle; keep the two in step.
+ */
 body {
   margin: 0;
   font-family: var(--sc-font);
@@ -14,6 +18,7 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* Full-height column: header and footer stay put, only the body scrolls. */
 .sidepanel {
   display: flex;
   flex-direction: column;
@@ -38,7 +43,7 @@ button:focus-visible {
   letter-spacing: -0.02em;
 }
 
-/* Toggle switch */
+/* Toggle switch: 40×22 track with a 16px knob inset 3px from each edge */
 .toggle {
   position: relative;
   width: 40px;
@@ -70,7 +75,7 @@ button:focus-visible {
 }
 
 .toggle--on .toggle-knob {
-  left: 21px;
+  left: 21px; /* 40 track - 16 knob - 3 inset */
 }
 
 .toggle--off .toggle-knob {
@@ -194,7 +199,7 @@ button:focus-visible {
   position: fixed;
   left: var(--sc-space-md);
   right: var(--sc-space-md);
-  bottom: 56px;
+  bottom: 56px; /* clears the footer's Settings link */
   background: var(--sc-midnight);
   color: var(--sc-silver);
   border: 1px solid var(--color-accent-border);
