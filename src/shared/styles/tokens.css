@@ -1,4 +1,14 @@
-/* Sidereal Cog Design Tokens */
+/*
+ * Sidereal Cog design tokens shared by both pages: brand colors, semantic
+ * colors for light and dark themes, tab group colors, shadows, spacing,
+ * radii and type. Components should use the semantic --color-* tokens so
+ * they follow the theme.
+ *
+ * The dark theme is defined twice, with identical values: once under
+ * prefers-color-scheme (options page follows the OS) and once under
+ * [data-theme='dark'] (side panel is always dark). Plain CSS can't share one
+ * block between a media query and a selector, so keep the two in step.
+ */
 :root {
   /* Brand colors */
   --sc-navy: #1a1f3a;
@@ -28,7 +38,8 @@
   --color-accent-teal: var(--sc-teal-dark);
   --color-accent-indigo: var(--sc-indigo-dark);
 
-  /* Chrome tab group colors (functional, not brand) */
+  /* Chrome tab group colors (functional, not brand). One per GROUP_COLORS
+     entry in types.ts; components build the name as var(--group-<color>). */
   --group-grey: #9aa0b4;
   --group-blue: #4a9eff;
   --group-red: #f87171;
@@ -70,6 +81,7 @@
   --sc-text-2xl: 2rem;
 }
 
+/* Dark theme for pages that follow the OS. Keep in step with the block below. */
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: var(--sc-dark-void);
@@ -92,7 +104,7 @@
   }
 }
 
-/* Always-dark surfaces (side panel): <html data-theme="dark"> */
+/* Always-dark surfaces (side panel): <html data-theme="dark">. Keep in step with the block above. */
 :root[data-theme='dark'] {
   --color-bg: var(--sc-dark-void);
   --color-surface: var(--sc-midnight);

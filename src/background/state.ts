@@ -1,12 +1,20 @@
+/**
+ * Per-browser-session bookkeeping for the sorter (which tabs have had their
+ * automatic sort, and whether startup settling is done).
+ *
+ * It's kept in storage.session so it survives the MV3 service worker being
+ * suspended. storage.session is cleared when the browser closes and when the
+ * extension is installed, updated, reloaded or re-enabled, which is exactly
+ * when startup settling should run again.
+ */
 import browser from 'webextension-polyfill'
-
-// Per-browser-session bookkeeping, kept in storage.session so it survives the
-// MV3 service worker being suspended. storage.session is cleared when the
-// browser closes and when the extension is installed, updated, reloaded or
-// re-enabled, which is exactly when startup settling should run again.
 
 const KEY = 'accrete:session'
 
+/**
+ * Shape of the stored session state. The maps are keyed by tab id as a
+ * string, because storage serializes object keys to strings anyway.
+ */
 export interface SessionState {
   /** Set once startup settling has finished for this browser session. */
   initialized: boolean
@@ -18,11 +26,16 @@ export interface SessionState {
   openerGrouped: Record<string, number>
 }
 
+/** Fresh state for a new browser session. */
 function defaults(): SessionState {
   return { initialized: false, settleDeadline: null, seenTabs: {}, openerGrouped: {} }
 }
 
+// In-memory copy, loaded from storage once per worker instance. Every handler
+// reads and mutates this same object.
 let loading: Promise<SessionState> | null = null
+// Tail of the write queue. Writes are chained so they reach storage in the
+// order the mutations happened.
 let writing: Promise<void> = Promise.resolve()
 
 /** Read-only view of the state. Mutate it only through `mutate()`. */
@@ -37,10 +50,14 @@ export function getState(): Promise<SessionState> {
  * Applies a synchronous change to the cached state and persists it. Because
  * the change runs synchronously after the cache resolves, check-and-set
  * logic inside `fn` can't interleave with other handlers.
+ *
+ * Returns whatever `fn` returns. The returned promise doesn't wait for the
+ * storage write; write failures are logged.
  */
 export async function mutate<T>(fn: (state: SessionState) => T): Promise<T> {
   const state = await getState()
   const result = fn(state)
+  // Snapshot now, so later mutations don't change what this queued write saves.
   const snapshot = structuredClone(state)
   writing = writing
     .then(() => browser.storage.session.set({ [KEY]: snapshot }))

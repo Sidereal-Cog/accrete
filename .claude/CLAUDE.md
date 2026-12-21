@@ -4,7 +4,7 @@
 
 Accrete is a cross-browser extension (Chrome/Brave + Firefox) that automatically sorts tabs into matching tab groups across windows. When a new tab opens, it detects the domain and moves it to whichever window already has a group for that site.
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Stack:** React 19 + TypeScript 6 + Vite 8  
 **Brand:** Sidereal Cog (SC) — see the `sc-brand-guidelines` skill (`cog` plugin)
 
@@ -18,6 +18,11 @@ accrete/
 ├── manifest-firefox.json    # Firefox MV2 manifest
 ├── sidepanel.html           # Side panel HTML entry (Chrome sidePanel / Firefox sidebar_action)
 ├── options.html             # Options page HTML entry
+├── LICENSE                  # MIT (copied into each build)
+├── NOTICE                   # Brand asset exclusion (copied into each build)
+├── CHANGELOG.md             # Release notes, one section per version
+├── scripts/
+│   └── zip-release.js       # Zips dist/ into releases/ (exact copy of the cog release template: don't edit)
 │
 ├── src/
 │   ├── sidepanel/
@@ -37,18 +42,16 @@ accrete/
 │   │   ├── state.ts         # storage.session state: seenTabs, openerGrouped, settling
 │   │   └── badge.ts         # OFF badge while auto-sorting is disabled
 │   │
-│   ├── shared/
-│   │   ├── types.ts         # TabGroupRule, ExtensionSettings, normalizeSettings (migration)
-│   │   ├── storage.ts       # browser.storage.sync wrappers
-│   │   ├── matching.ts      # Pure domain/regex matching (unit-tested in matching.test.ts)
-│   │   ├── rulesFile.ts     # Pure rules import/export format + merge (unit-tested in rulesFile.test.ts)
-│   │   ├── chromeTabGroups.ts # Typed access to chrome tabGroups API, tabs.group, tab.groupId
-│   │   └── styles/
-│   │       └── tokens.css   # Full SC brand token system (colors, spacing, type, radii)
-│   │
-│   └── index.css            # Global reset; imports tokens.css
+│   └── shared/
+│       ├── types.ts         # TabGroupRule, ExtensionSettings, normalizeSettings (migration)
+│       ├── storage.ts       # browser.storage.sync wrappers
+│       ├── matching.ts      # Pure domain/regex matching (unit-tested in matching.test.ts)
+│       ├── rulesFile.ts     # Pure rules import/export format + merge (unit-tested in rulesFile.test.ts)
+│       ├── chromeTabGroups.ts # Typed access to chrome tabGroups API, tabs.group, tab.groupId
+│       └── styles/
+│           └── tokens.css   # Full SC brand token system (colors, spacing, type, radii)
 │
-└── vite.config.ts           # MPA build; mode=chrome → dist/chrome, mode=firefox → dist/firefox
+└── vite.config.ts           # MPA build; mode=chrome → dist/chrome, mode=firefox → dist/firefox; emits manifest, LICENSE, NOTICE
 ```
 
 ---
@@ -62,11 +65,15 @@ npm run build:firefox   # Firefox only → dist/firefox/
 npm run dev             # Watch mode (Chrome)
 npm run dev:firefox     # Watch mode (Firefox)
 npm test                # Unit tests (Vitest)
+npm run package         # Build both targets, then zip them → releases/
 ```
 
 Output directories:
 - `dist/chrome/` — load unpacked in Chrome via chrome://extensions
 - `dist/firefox/` — load temporary add-on in Firefox via about:debugging
+- `releases/` — `accrete-<browser>-<version>.zip` (git-ignored)
+
+Releases: run `/cog:prepare-release <version>`. Project release facts (permissions, reviewer notes, store status) are in `.claude/RELEASE.md`.
 
 ---
 
@@ -129,7 +136,7 @@ All colors, spacing, and typography use CSS custom properties from `src/shared/s
 ## Sorting Behavior (implemented)
 
 - Each tab is auto-sorted **once**, when it first reaches an http(s) URL (`seenTabs` in `storage.session`). After that only **Sort All Tabs** moves it. Group/window moves never trigger a sort.
-- Rules (`matchType: 'domain' | 'regex'`, regex tested against the hostname) are checked in list order; first match wins and can create its group. Otherwise, with `sortByDomain`, the tab joins a group that already holds a tab from the same domain.
+- Rules (`matchType: 'domain' | 'regex'`, regex tested against hostname + path, e.g. `www.github.com/org/repo`, with no scheme, query or fragment) are checked in list order; first match wins and can create its group. Otherwise, with `sortByDomain`, the tab joins a group that already holds a tab from the same domain.
 - A tab grouped by hand before its first sort is marked seen. Tabs the browser puts in their opener's group (`openerGrouped`) are still sorted.
 - Startup settling: whenever session state is empty (browser start, install/update/reload), nothing sorts until tab events are quiet for ~3s (30s cap); then all open tabs are marked seen.
 - `settings.enabled` is the master switch for auto-sorting (OFF badge). Sort All Tabs works regardless.

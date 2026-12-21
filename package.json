@@ -1,7 +1,8 @@
 {
   "name": "accrete",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode chrome",
@@ -9,9 +10,9 @@
     "build": "tsc -b && npm run build:chrome && npm run build:firefox",
     "build:chrome": "vite build --mode chrome",
     "build:firefox": "vite build --mode firefox",
+    "package": "npm run build && node scripts/zip-release.js",
     "lint": "eslint .",
-    "test": "vitest run",
-    "preview": "vite preview"
+    "test": "vitest run"
   },
   "dependencies": {
     "react": "^19.2.6",
@@ -25,9 +26,9 @@
     "@types/react-dom": "^19.2.3",
     "@types/webextension-polyfill": "^0.10.7",
     "@vitejs/plugin-react": "^6.0.1",
+    "archiver": "^7.0.1",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",

@@ -1,13 +1,20 @@
+/**
+ * Unit tests for matching.ts (hostname/domain handling, the regex match
+ * target, regex validation, rule matching) and for `normalizeSettings`
+ * migration in types.ts.
+ */
 import { describe, expect, it } from 'vitest'
 import {
   extractDomain,
   getHostname,
+  getMatchTarget,
   matchRule,
   normalizeDomain,
   validateRegex,
 } from './matching'
 import { DEFAULT_SETTINGS, normalizeSettings, type TabGroupRule } from './types'
 
+/** Builds a rule with no color. The group name defaults to the id, which keeps assertions short. */
 function rule(
   id: string,
   matchType: TabGroupRule['matchType'],
@@ -36,7 +43,28 @@ describe('getHostname / extractDomain', () => {
       undefined,
     ]) {
       expect(extractDomain(url)).toBeNull()
+      expect(getMatchTarget(url)).toBeNull()
     }
+  })
+})
+
+describe('getMatchTarget', () => {
+  it('returns the lowercased hostname plus path, without scheme, port, query or fragment', () => {
+    expect(getMatchTarget('https://WWW.GitHub.com:8443/Org/Repo?tab=1#top')).toBe(
+      'www.github.com/Org/Repo'
+    )
+    expect(getMatchTarget('http://github.com')).toBe('github.com/')
+  })
+
+  it('percent-decodes the path but keeps encoded slashes', () => {
+    expect(getMatchTarget('https://en.wikipedia.org/wiki/Caf%C3%A9')).toBe(
+      'en.wikipedia.org/wiki/Café'
+    )
+    expect(getMatchTarget('https://example.com/a%2Fb')).toBe('example.com/a%2Fb')
+  })
+
+  it('falls back to the raw path when it has a malformed escape', () => {
+    expect(getMatchTarget('https://example.com/%E0%A4%A')).toBe('example.com/%E0%A4%A')
   })
 })
 
@@ -76,14 +104,23 @@ describe('matchRule', () => {
     expect(matchRule('https://github.com.evil.io/x', rules)).toBeNull()
   })
 
-  it('tests regex rules case-insensitively against the hostname only', () => {
-    const rules = [rule('yt', 'regex', '^(m\\.)?youtube\\.com$|^youtu\\.be$')]
-    expect(matchRule('https://YOUTU.BE/abc', rules)?.id).toBe('yt')
-    expect(matchRule('https://m.youtube.com/watch?v=1', rules)?.id).toBe('yt')
+  it('tests regex rules case-insensitively against hostname + path', () => {
+    const rules = [rule('org', 'regex', '^github\\.com/my-org/')]
+    expect(matchRule('https://github.com/my-org/repo', rules)?.id).toBe('org')
+    expect(matchRule('https://GITHUB.com/My-Org/repo', rules)?.id).toBe('org')
+    expect(matchRule('https://github.com/other-org/repo', rules)).toBeNull()
     // www. is kept in the hostname, so this anchored pattern doesn't match it.
-    expect(matchRule('https://www.youtube.com/', rules)).toBeNull()
-    // The path is never part of the match.
-    expect(matchRule('https://example.com/youtube.com', [rule('p', 'regex', 'youtube')])).toBeNull()
+    expect(matchRule('https://www.github.com/my-org/repo', rules)).toBeNull()
+  })
+
+  it('leaves scheme, query and fragment out of regex matching', () => {
+    expect(matchRule('https://github.com/', [rule('s', 'regex', '^https')])).toBeNull()
+    expect(matchRule('https://youtube.com/watch?v=1', [rule('q', 'regex', 'v=1')])).toBeNull()
+    expect(matchRule('https://github.com/x#top', [rule('f', 'regex', 'top')])).toBeNull()
+    // The root path is "/", so a host-only pattern must allow for it.
+    expect(matchRule('https://github.com', [rule('root', 'regex', '^github\\.com/$')])?.id).toBe(
+      'root'
+    )
   })
 
   it('skips invalid regex rules instead of throwing', () => {
@@ -93,7 +130,7 @@ describe('matchRule', () => {
 
   it('returns the first matching rule in list order across mixed types', () => {
     const music = rule('music', 'domain', 'youtube.com')
-    const yt = rule('yt', 'regex', 'youtube\\.com$')
+    const yt = rule('yt', 'regex', 'youtube\\.com/')
     expect(matchRule('https://youtube.com', [music, yt])?.id).toBe('music')
     expect(matchRule('https://youtube.com', [yt, music])?.id).toBe('yt')
   })

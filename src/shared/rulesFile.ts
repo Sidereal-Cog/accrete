@@ -1,9 +1,24 @@
+/**
+ * The rules import/export file format: serializing rules to JSON, parsing
+ * and validating an imported file, and merging imported rules into existing
+ * ones. Pure, so it's unit tested directly (rulesFile.test.ts). Covers rules
+ * only; the on/off toggles are never exported.
+ */
 import { normalizeDomain, validateRegex } from './matching'
 import { isGroupColor, type TabGroupRule } from './types'
 
+/** Marks a JSON file as an Accrete rules file. */
 const FORMAT = 'accrete-rules'
+/**
+ * File format version. Bump it when the format changes in a way older
+ * versions can't read: they refuse files with a newer version.
+ */
 const VERSION = 1
 
+/**
+ * Result of `parseRulesFile`: the usable rules plus counts of what was
+ * skipped, or a user-facing error if the file can't be imported at all.
+ */
 export type ParsedRulesFile =
   | {
       ok: true
@@ -15,6 +30,7 @@ export type ParsedRulesFile =
     }
   | { ok: false; error: string }
 
+/** The fields that identify a rule for duplicate checks. */
 type RuleKey = Pick<TabGroupRule, 'matchType' | 'pattern'>
 
 /** Rules are the same if they match the same thing, whatever group they point to. */
@@ -33,6 +49,7 @@ export function serializeRules(rules: TabGroupRule[]): string {
   return `${JSON.stringify({ format: FORMAT, version: VERSION, rules: exported }, null, 2)}\n`
 }
 
+/** True for plain objects. Unlike a bare `typeof` check, excludes null and arrays. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -50,11 +67,18 @@ function parseRule(raw: unknown): TabGroupRule | null {
   const pattern = matchType === 'domain' ? normalizeDomain(input) : input
   if (!pattern || (matchType === 'regex' && validateRegex(pattern) !== null)) return null
 
+  // Fresh id on every import, so rules from a file never collide with existing ids.
   const rule: TabGroupRule = { id: crypto.randomUUID(), matchType, pattern, groupName }
   if (isGroupColor(color)) rule.color = color
   return rule
 }
 
+/**
+ * Parses and validates the text of an imported rules file. Invalid and
+ * repeated entries are skipped and counted rather than failing the whole
+ * file; it fails only if it isn't a rules file, is from a newer version, or
+ * has no usable rules.
+ */
 export function parseRulesFile(text: string): ParsedRulesFile {
   let data: unknown
   try {

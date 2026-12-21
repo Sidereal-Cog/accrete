@@ -1,4 +1,8 @@
-/* Options page — light background by default */
+/*
+ * Options page styles. Light by default; follows prefers-color-scheme: dark
+ * through the tokens. The toggle and button styles are repeated in
+ * SidePanel.css because each page is its own bundle; keep the two in step.
+ */
 body {
   margin: 0;
   font-family: var(--sc-font);
@@ -117,7 +121,7 @@ select:focus-visible {
   color: var(--color-text-secondary);
 }
 
-/* Toggle switch */
+/* Toggle switch: 40×22 track with a 16px knob inset 3px from each edge */
 .toggle {
   position: relative;
   width: 40px;
@@ -149,7 +153,7 @@ select:focus-visible {
 }
 
 .toggle--on .toggle-knob {
-  left: 21px;
+  left: 21px; /* 40 track - 16 knob - 3 inset */
 }
 
 .toggle--off .toggle-knob {
@@ -210,7 +214,7 @@ select:focus-visible {
 .rule-dot {
   width: 10px;
   height: 10px;
-  border-radius: 9999px;
+  border-radius: 9999px; /* any radius ≥ half the size gives a circle */
   flex-shrink: 0;
 }
 
@@ -295,6 +299,7 @@ select:focus-visible {
   cursor: pointer;
 }
 
+/* Two stacked shadows draw an accent ring with a 2px gap in the background color */
 .swatch--selected {
   box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent);
 }
@@ -458,8 +463,7 @@ select:focus-visible {
   margin: 0 0 var(--sc-space-md);
 }
 
-/* Danger zone */
-
+/* Danger zone (also used for the import Replace button) */
 .btn-danger {
   padding: var(--sc-space-sm) var(--sc-space-md);
   background: none;

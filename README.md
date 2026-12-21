@@ -2,7 +2,7 @@
 
 A cross-browser extension that automatically sorts tabs into matching tab groups across windows. When a new tab opens, Accrete detects its domain and moves it to whichever window already has a group for that site. Rules can also send tabs to named groups.
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Targets:** Chrome / Brave (Manifest V3) · Firefox (Manifest V2)  
 Tab sorting is Chrome / Brave only for now. Firefox loads the extension, but sorting does nothing.
 
@@ -11,7 +11,7 @@ Tab sorting is Chrome / Brave only for now. Firefox loads the extension, but sor
 ## How it works
 
 - **One automatic sort per tab.** A tab is sorted once, when it first opens a site. Navigating it elsewhere or moving it (or its group) to another window never moves it again.
-- **Rules.** In Settings, map a domain (`github.com`, subdomains included) or a regex (tested against the hostname, e.g. `^(m\.)?youtube\.com$|^youtu\.be$`) to a group name and color. Rules are checked top to bottom and the first match wins; reorder them with the arrows. If the group doesn't exist yet, it's created in the tab's window.
+- **Rules.** In Settings, map a domain (`github.com`, subdomains included) or a regex (tested against the hostname and path, e.g. `^(www\.)?github\.com/my-org/`; the scheme, query string and `#fragment` are left out) to a group name and color. Rules are checked top to bottom and the first match wins; reorder them with the arrows. If the group doesn't exist yet, it's created in the tab's window.
 - **Sort by Domain.** With no matching rule, a tab joins a group in any window that already has a tab from the same site. Turn this off in Settings to sort by rules only.
 - **Manual placement.** Automatic sorting never moves a tab you've placed yourself, including a new tab you drag into a group before it loads a site.
 - **Sort All Tabs.** The button in the side panel sorts every open tab right away, including tabs you placed by hand. Pinned and incognito tabs are skipped.
@@ -64,6 +64,7 @@ Vite rebuilds on save. Reload the extension in the browser to pick up changes.
 | `npm run build:chrome` | `dist/chrome/` only |
 | `npm run build:firefox` | `dist/firefox/` only |
 | `npm test` | Unit tests (Vitest) |
+| `npm run package` | Build both targets and zip them to `releases/` |
 
 ---
 
@@ -107,3 +108,11 @@ manifest-firefox.json   # Firefox MV2
 - **React 19** + **TypeScript 6** + **Vite 8**
 - **webextension-polyfill** — unified `browser.*` API across Chrome and Firefox
 - Sidereal Cog brand design system
+
+---
+
+## License
+
+The source code is licensed under the [MIT License](LICENSE).
+
+Sidereal Cog brand assets, including the Sidereal Cog and Accrete names, logos, and icons, are not covered by the MIT License. See [NOTICE](NOTICE).

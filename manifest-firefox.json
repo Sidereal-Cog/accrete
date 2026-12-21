@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Accrete",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Automatically sorts tabs into matching tab groups across windows.",
   "permissions": ["tabs", "tabGroups", "storage"],
   "background": {
@@ -39,7 +39,8 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "accrete@sidereal.cog"
+      "id": "accrete@siderealcog.com",
+      "data_collection_permissions": { "required": ["none"] }
     }
   }
 }
