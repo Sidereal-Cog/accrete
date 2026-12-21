@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 dist
+# Release zips from `npm run package`
+releases/
 *.local
 
 # Editor directories and files

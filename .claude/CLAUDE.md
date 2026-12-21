@@ -18,6 +18,11 @@ accrete/
 ├── manifest-firefox.json    # Firefox MV2 manifest
 ├── sidepanel.html           # Side panel HTML entry (Chrome sidePanel / Firefox sidebar_action)
 ├── options.html             # Options page HTML entry
+├── LICENSE                  # MIT (copied into each build)
+├── NOTICE                   # Brand asset exclusion (copied into each build)
+├── CHANGELOG.md             # Release notes, one section per version
+├── scripts/
+│   └── zip-release.js       # Zips dist/ into releases/ (exact copy of the cog release template: don't edit)
 │
 ├── src/
 │   ├── sidepanel/
@@ -46,7 +51,7 @@ accrete/
 │       └── styles/
 │           └── tokens.css   # Full SC brand token system (colors, spacing, type, radii)
 │
-└── vite.config.ts           # MPA build; mode=chrome → dist/chrome, mode=firefox → dist/firefox
+└── vite.config.ts           # MPA build; mode=chrome → dist/chrome, mode=firefox → dist/firefox; emits manifest, LICENSE, NOTICE
 ```
 
 ---
@@ -60,11 +65,15 @@ npm run build:firefox   # Firefox only → dist/firefox/
 npm run dev             # Watch mode (Chrome)
 npm run dev:firefox     # Watch mode (Firefox)
 npm test                # Unit tests (Vitest)
+npm run package         # Build both targets, then zip them → releases/
 ```
 
 Output directories:
 - `dist/chrome/` — load unpacked in Chrome via chrome://extensions
 - `dist/firefox/` — load temporary add-on in Firefox via about:debugging
+- `releases/` — `accrete-<browser>-<version>.zip` (git-ignored)
+
+Releases: run `/cog:prepare-release <version>`. Project release facts (permissions, reviewer notes, store status) are in `.claude/RELEASE.md`.
 
 ---
 

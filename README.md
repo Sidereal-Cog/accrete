@@ -64,6 +64,7 @@ Vite rebuilds on save. Reload the extension in the browser to pick up changes.
 | `npm run build:chrome` | `dist/chrome/` only |
 | `npm run build:firefox` | `dist/firefox/` only |
 | `npm test` | Unit tests (Vitest) |
+| `npm run package` | Build both targets and zip them to `releases/` |
 
 ---
 
@@ -107,3 +108,11 @@ manifest-firefox.json   # Firefox MV2
 - **React 19** + **TypeScript 6** + **Vite 8**
 - **webextension-polyfill** — unified `browser.*` API across Chrome and Firefox
 - Sidereal Cog brand design system
+
+---
+
+## License
+
+The source code is licensed under the [MIT License](LICENSE).
+
+Sidereal Cog brand assets, including the Sidereal Cog and Accrete names, logos, and icons, are not covered by the MIT License. See [NOTICE](NOTICE).
