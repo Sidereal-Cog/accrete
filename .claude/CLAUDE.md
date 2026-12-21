@@ -4,7 +4,7 @@
 
 Accrete is a cross-browser extension (Chrome/Brave + Firefox) that automatically sorts tabs into matching tab groups across windows. When a new tab opens, it detects the domain and moves it to whichever window already has a group for that site.
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Stack:** React 19 + TypeScript 6 + Vite 8  
 **Brand:** Sidereal Cog (SC) — see the `sc-brand-guidelines` skill (`cog` plugin)
 

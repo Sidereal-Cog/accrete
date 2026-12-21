@@ -2,7 +2,7 @@
 
 A cross-browser extension that automatically sorts tabs into matching tab groups across windows. When a new tab opens, Accrete detects its domain and moves it to whichever window already has a group for that site. Rules can also send tabs to named groups.
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Targets:** Chrome / Brave (Manifest V3) · Firefox (Manifest V2)  
 Tab sorting is Chrome / Brave only for now. Firefox loads the extension, but sorting does nothing.
 
