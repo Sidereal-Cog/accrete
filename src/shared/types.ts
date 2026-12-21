@@ -19,7 +19,7 @@ export const GROUP_COLORS = [
 
 export type GroupColor = (typeof GROUP_COLORS)[number]
 
-/** How a rule's pattern is matched against a tab's hostname. */
+/** How a rule's pattern is matched: as a domain, or as a regex over hostname + path. */
 export type MatchType = 'domain' | 'regex'
 
 /** A user rule: tabs matching `pattern` go to the group titled `groupName`. */
@@ -27,7 +27,10 @@ export interface TabGroupRule {
   /** Internal id for React keys and removal. Never exported. */
   id: string
   matchType: MatchType
-  /** A domain (`github.com`, subdomains included) or a regex tested against the hostname. */
+  /**
+   * A domain (`github.com`, subdomains included) or a regex tested against
+   * hostname + path (`www.github.com/org/repo`).
+   */
   pattern: string
   /** Title of the target group. Groups are found by title, in any window. */
   groupName: string

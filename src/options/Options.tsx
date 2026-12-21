@@ -18,8 +18,9 @@ import {
 /** Example pattern shown in the empty pattern field for each rule type. */
 const PATTERN_PLACEHOLDER: Record<MatchType, string> = {
   domain: 'github.com',
-  // Matches youtube.com, m.youtube.com and youtu.be, but not www.youtube.com.
-  regex: '^(m\\.)?youtube\\.com$|^youtu\\.be$',
+  // Regex rules see hostname + path, so this matches any page under
+  // github.com/my-org/, with or without www.
+  regex: '^(www\\.)?github\\.com/my-org/',
 }
 
 // 1 MiB. Synced settings can't exceed 8 KB, so any real rules file is far
@@ -348,7 +349,7 @@ export default function Options() {
           <h2 className="section-title">Group Rules</h2>
           <p className="section-description">
             Send matching tabs to a named group. Domain rules include subdomains. Regex rules are
-            tested against the hostname.
+            tested against the hostname and path, e.g. github.com/org/repo.
           </p>
 
           {settings.rules.length === 0 ? (

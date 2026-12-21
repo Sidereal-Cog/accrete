@@ -127,7 +127,7 @@ All colors, spacing, and typography use CSS custom properties from `src/shared/s
 ## Sorting Behavior (implemented)
 
 - Each tab is auto-sorted **once**, when it first reaches an http(s) URL (`seenTabs` in `storage.session`). After that only **Sort All Tabs** moves it. Group/window moves never trigger a sort.
-- Rules (`matchType: 'domain' | 'regex'`, regex tested against the hostname) are checked in list order; first match wins and can create its group. Otherwise, with `sortByDomain`, the tab joins a group that already holds a tab from the same domain.
+- Rules (`matchType: 'domain' | 'regex'`, regex tested against hostname + path, e.g. `www.github.com/org/repo`, with no scheme, query or fragment) are checked in list order; first match wins and can create its group. Otherwise, with `sortByDomain`, the tab joins a group that already holds a tab from the same domain.
 - A tab grouped by hand before its first sort is marked seen. Tabs the browser puts in their opener's group (`openerGrouped`) are still sorted.
 - Startup settling: whenever session state is empty (browser start, install/update/reload), nothing sorts until tab events are quiet for ~3s (30s cap); then all open tabs are marked seen.
 - `settings.enabled` is the master switch for auto-sorting (OFF badge). Sort All Tabs works regardless.
